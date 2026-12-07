@@ -113,7 +113,7 @@ components:
             relationship: 各申請は、提出のときに選んだ1つの承認ワークフローに属する
       - name: RequestLine
         identifier: lineId
-        attributes: [lineId, requestId, itemId, itemName, quantity]
+        attributes: [lineId, requestId, itemId, itemName, unitName, quantity]
         references:
           - entity: Item
             owned_by: ItemCatalog
@@ -127,7 +127,7 @@ components:
             relationship: 各承認の決定は、1つの申請の、1つの提出の回に属する（result は 未決、承認、差し戻し のいずれか）
       - name: OutboxEvent
         identifier: eventId
-        attributes: [eventId, requestId, kind, actorId, recipientIds, occurredAt, deliveryStatus]
+        attributes: [eventId, requestId, sequence, kind, submissionRound, actorId, recipientIds, occurredAt, deliveryStatus]
         references:
           - entity: Request
             owned_by: MaterialRequest
@@ -202,7 +202,7 @@ components:
     entities:
       - name: Item
         identifier: itemId
-        attributes: [itemId, name, category, updatedAt]
+        attributes: [itemId, name, category, unit, updatedAt]
 
   - name: Notification
     summary: 申請と承認の出来事を受けて、メールとチャットで通知を、あとから送る。
@@ -307,12 +307,12 @@ graph LR
 | Entity | Owning Component | Identifier | Attributes | References |
 |---|---|---|---|---|
 | Request | MaterialRequest | requestId | applicantId、constructionNumber、desiredDeliveryDate、status、version、submissionRound、firstSubmittedAt、latestSubmittedAt、approvedAt、workflowId、workflowName | Workflow（ApprovalWorkflow） |
-| RequestLine | MaterialRequest | lineId | requestId、itemId、itemName、quantity | Item（ItemCatalog） |
+| RequestLine | MaterialRequest | lineId | requestId、itemId、itemName、unitName、quantity | Item（ItemCatalog） |
 | ApprovalDecision | MaterialRequest | decisionId | requestId、submissionRound、approverId、result、reason、decidedAt | Request（MaterialRequest） |
-| OutboxEvent | MaterialRequest | eventId | requestId、kind、actorId、recipientIds、occurredAt、deliveryStatus | Request（MaterialRequest） |
+| OutboxEvent | MaterialRequest | eventId | requestId、sequence、kind、submissionRound、actorId、recipientIds、occurredAt、deliveryStatus | Request（MaterialRequest） |
 | Workflow | ApprovalWorkflow | workflowId | name、departmentId、acceptingStatus、stopReason | なし |
 | WorkflowApprover | ApprovalWorkflow | workflowApproverId | workflowId、employeeId、orderNo | なし |
-| Item | ItemCatalog | itemId | name、category、updatedAt | なし |
+| Item | ItemCatalog | itemId | name、category、unit、updatedAt | なし |
 | NotificationRecord | Notification | notificationId | eventId、recipientId、channel、kind、requestId、status、attempts、lastError | Request（MaterialRequest） |
 | AuditEntry | AuditLog | entryId | eventId、actorId、action、requestId、occurredAt、detail | Request（MaterialRequest） |
 

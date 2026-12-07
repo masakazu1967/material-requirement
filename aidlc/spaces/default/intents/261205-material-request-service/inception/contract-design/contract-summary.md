@@ -346,18 +346,19 @@ components:
       type: object
       required: [constructionNumber, desiredDeliveryDate, workflowId, lines]
       properties:
-        constructionNumber: { type: string }
+        constructionNumber: { type: string, minLength: 1, maxLength: 10 }
         desiredDeliveryDate: { type: string, format: date }
         workflowId: { type: string }
         lines:
           type: array
           minItems: 1
+          maxItems: 100
           items:
             type: object
             required: [itemId, quantity]
             properties:
               itemId: { type: string }
-              quantity: { type: integer, minimum: 1 }
+              quantity: { type: number, multipleOf: 0.01, minimum: 0.01, maximum: 99999.99 }
     RequestPage:
       type: object
       properties:
@@ -392,7 +393,8 @@ components:
             type: object
             properties:
               itemName: { type: string }
-              quantity: { type: integer }
+              unitName: { type: string }
+              quantity: { type: number, multipleOf: 0.01 }
         decisions:
           type: array
           items:
@@ -452,15 +454,17 @@ components:
               itemId: { type: string }
               name: { type: string }
               category: { type: string }
+              unit: { type: string }
               identifier: { type: string }
         page: { type: integer }
         totalPages: { type: integer }
     ItemInput:
       type: object
-      required: [name, category]
+      required: [name, category, unit]
       properties:
         name: { type: string, minLength: 1 }
         category: { type: string }
+        unit: { type: string, minLength: 1 }
     Problem:
       type: object
       required: [type, title, status]
@@ -547,7 +551,8 @@ paths:
                       type: object
                       properties:
                         itemName: { type: string }
-                        quantity: { type: integer }
+                        unitName: { type: string }
+                        quantity: { type: number, multipleOf: 0.01 }
                   decisions:
                     type: array
                     items:
@@ -649,10 +654,10 @@ shared-schema:
       operations:
         - name: searchItems
           input: { q?: string, category?: string, page: integer }
-          output: "list of { itemId, name, category, identifier }"
+          output: "list of { itemId, name, category, unit, identifier }"
         - name: getItemNames
           input: { itemIds: list of string }
-          output: "map of itemId to name"
+          output: "map of itemId to { name, unit }"
           errors: [item-not-found]
   test-doubles:
     - 複数のワークフロー、複数の承認者
