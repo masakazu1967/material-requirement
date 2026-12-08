@@ -1,0 +1,25 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-skeleton",
+  "version": 1,
+  "writes": [
+    { "path": "backend/" },
+    { "path": "frontend/" },
+    { "path": "infra/terraform/.gitignore" },
+    { "path": "infra/terraform/modules/" },
+    { "path": "infra/terraform/envs/staging/main.tf" },
+    { "path": "infra/terraform/envs/staging/backend.hcl" },
+    { "path": "infra/terraform/envs/staging/terraform.tfvars" },
+    { "path": "infra/terraform/envs/staging/.terraform.lock.hcl" },
+    { "path": "infra/terraform/envs/production/main.tf" },
+    { "path": "infra/terraform/envs/production/backend.hcl" },
+    { "path": "infra/terraform/envs/production/terraform.tfvars" },
+    { "path": "infra/terraform/envs/production/.terraform.lock.hcl" },
+    { "path": ".github/workflows/" },
+    { "path": "gradle/" },
+    { "path": "gradlew" },
+    { "path": "gradlew.bat" },
+    { "path": ".dockerignore" },
+    { "path": ".tools/" }
+  ]
+}

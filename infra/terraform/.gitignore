@@ -1,0 +1,6 @@
+# Terraform の作業用（init が作る。ロックファイル .terraform.lock.hcl は、版の固定のために、残す）
+**/.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+crash.log

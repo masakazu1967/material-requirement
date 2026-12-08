@@ -1,0 +1,30 @@
+build:
+  maxIssues: 0
+
+complexity:
+  CyclomaticComplexMethod:
+    threshold: 20
+  LongParameterList:
+    constructorThreshold: 10
+    functionThreshold: 8
+  TooManyFunctions:
+    thresholdInClasses: 20
+    thresholdInFiles: 25
+    thresholdInObjects: 12
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 160
+    excludes: ['**/test/**']
+  ReturnCount:
+    max: 4
+  ThrowsCount:
+    max: 4
+  UseCheckOrError:
+    excludes: ['**/test/**']
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false

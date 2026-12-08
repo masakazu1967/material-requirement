@@ -27,3 +27,20 @@ aidlc/diagnostics/
 .aidlc/base-source-listing.tsv
 .claude/settings.local.json
 # END AI-DLC:gitignore
+
+# Local tooling scratch (the helper scripts .tools/*.sh stay tracked)
+.tools/*.log
+.tools/home/
+.tools/gradle-home/
+.tools/docker-config/
+
+# Build outputs and dependencies
+backend/build/
+backend/.gradle/
+backend/.kotlin/
+.gradle/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/

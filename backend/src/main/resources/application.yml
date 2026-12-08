@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: material-request
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/materialrequest}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # 本番は移行用のタスク（migrate プロファイル）だけが移行を行う。
+    enabled: ${FLYWAY_ENABLED:false}
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: false
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+  tomcat:
+    connection-timeout: 15s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        # 準備の確認は、データベースの接続を含む。人事の情報は含めない。[NFR3.12、OB5]
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.95
+  cloudwatch:
+    metrics:
+      export:
+        enabled: ${CLOUDWATCH_METRICS_ENABLED:false}
+        namespace: MaterialRequest
+        step: 5m
+
+app:
+  auth:
+    issuer: ${AUTH_ISSUER:}
+    audience: ${AUTH_AUDIENCE:}
+    jwk-set-uri: ${AUTH_JWK_SET_URI:}
+    employee-id-claim: ${AUTH_EMPLOYEE_ID_CLAIM:oid}
+    internal-role: ${AUTH_INTERNAL_ROLE:Internal.Read}
+  hr:
+    base-url: ${HR_BASE_URL:}
+  workflow:
+    id: ${WORKFLOW_ID:}
+    name: ${WORKFLOW_NAME:}
+    department-id: ${WORKFLOW_DEPARTMENT_ID:ALL}
+    approver-ids: ${WORKFLOW_APPROVER_IDS:}
+  admin-employee-ids: ${ADMIN_EMPLOYEE_IDS:}
+  queue:
+    topic-arn: ${SNS_TOPIC_ARN:}
+    region: ${AWS_REGION:ap-northeast-1}
+  relay:
+    enabled: ${RELAY_ENABLED:true}
+    jdbc-url: ${RELAY_DB_URL:}
+    username: ${RELAY_DB_USERNAME:}
+    password: ${RELAY_DB_PASSWORD:}
+
+logging:
+  level:
+    root: INFO

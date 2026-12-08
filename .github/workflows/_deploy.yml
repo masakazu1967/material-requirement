@@ -1,0 +1,156 @@
+# 1 つの環境へのデプロイの手順（段階 6 と 9）。ステージングと本番が、同じ手順を呼ぶ（環境の違いは入力と環境の値だけ）。
+# AWS へは OpenID Connect で、環境ごとの役割を引き受ける。長く使う鍵は、GitHub に置かない。 [NFR5.5]
+# このファイルは書くだけで、AWS の環境が手配されるまで、実行されない（手配 X2）。
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'staging または production（GitHub の環境の名前でもある）'
+        required: true
+        type: string
+      image_digest:
+        description: 'ステージングで作り、検証したイメージのダイジェスト（sha256:...）'
+        required: true
+        type: string
+      frontend_artifact:
+        description: '画面のビルドの成果物の名前'
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment }}
+    # 環境の値（vars）は、AWS の役割の識別子など、秘密でないものだけ。
+    #   AWS_ROLE_ARN, AWS_REGION, ECR_REPOSITORY_URL, ECS_CLUSTER, ECS_SERVICE, ECS_APP_FAMILY, ECS_MIGRATE_FAMILY,
+    #   MIGRATE_SUBNETS, MIGRATE_SECURITY_GROUP, FRONTEND_BUCKET, CLOUDFRONT_DISTRIBUTION_ID, PUBLIC_BASE_URL
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      IMAGE: ${{ vars.ECR_REPOSITORY_URL }}@${{ inputs.image_digest }}
+      TERRAFORM_VERSION: '1.10.5'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # 本番は、ステージングのイメージが、クロスアカウントの複製で届くのを待つ（同じダイジェストで渡す）。
+      - name: wait for the image in this account
+        run: |
+          repo="${ECR_REPOSITORY_URL##*/}"
+          for i in $(seq 1 30); do
+            if aws ecr describe-images --repository-name "$repo" --image-ids imageDigest="${{ inputs.image_digest }}" >/dev/null 2>&1; then
+              echo "image found"; exit 0
+            fi
+            echo "waiting for replication ($i/30)"; sleep 10
+          done
+          echo "image ${{ inputs.image_digest }} not found in $repo" >&2; exit 1
+        env:
+          ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+
+      # (a) インフラ。サービスの実行する版（タスクの定義）は、Terraform の管理から外してある（下の (c)）ので、
+      #     ここではサーバーの版は変わらない。
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: terraform init
+        run: terraform -chdir=infra/terraform/envs/${{ inputs.environment }} init -input=false -backend-config=backend.hcl
+      - name: terraform plan
+        run: terraform -chdir=infra/terraform/envs/${{ inputs.environment }} plan -input=false -out=tfplan
+      - name: terraform apply
+        run: terraform -chdir=infra/terraform/envs/${{ inputs.environment }} apply -input=false tfplan
+
+      # (b) データベースの移行。移行の役割で、1 回限りのタスクとして実行する。失敗したら、ここで止める。
+      - name: register task definitions with the new image
+        id: taskdefs
+        run: |
+          set -euo pipefail
+          register() {
+            family="$1"
+            aws ecs describe-task-definition --task-definition "$family" --query taskDefinition \
+              | jq --arg image "$IMAGE" '
+                  .containerDefinitions[0].image = $image
+                  | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+              > "/tmp/$family.json"
+            aws ecs register-task-definition --cli-input-json "file:///tmp/$family.json" --query taskDefinition.taskDefinitionArn --output text
+          }
+          echo "migrate=$(register "${{ vars.ECS_MIGRATE_FAMILY }}")" >> "$GITHUB_OUTPUT"
+          echo "app=$(register "${{ vars.ECS_APP_FAMILY }}")" >> "$GITHUB_OUTPUT"
+      - name: run database migration
+        run: |
+          set -euo pipefail
+          task_arn=$(aws ecs run-task \
+            --cluster "${{ vars.ECS_CLUSTER }}" --launch-type FARGATE \
+            --task-definition "${{ steps.taskdefs.outputs.migrate }}" \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ vars.MIGRATE_SUBNETS }}],securityGroups=[${{ vars.MIGRATE_SECURITY_GROUP }}],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "${{ vars.ECS_CLUSTER }}" --tasks "$task_arn"
+          code=$(aws ecs describe-tasks --cluster "${{ vars.ECS_CLUSTER }}" --tasks "$task_arn" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$code" != "0" ]; then echo "migration failed (exit code $code)" >&2; exit 1; fi
+
+      # (c) サーバーの入れ替え（順に入れ替える方式）。入れ替えに失敗したら、ECS が自動で前の版に戻す。
+      - name: roll out the server
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "${{ vars.ECS_CLUSTER }}" --service "${{ vars.ECS_SERVICE }}" \
+            --task-definition "${{ steps.taskdefs.outputs.app }}" >/dev/null
+          aws ecs wait services-stable --cluster "${{ vars.ECS_CLUSTER }}" --services "${{ vars.ECS_SERVICE }}"
+          rolled=$(aws ecs describe-services --cluster "${{ vars.ECS_CLUSTER }}" --services "${{ vars.ECS_SERVICE }}" \
+            --query 'services[0].deployments[?rolloutState==`FAILED`] | length(@)' --output text)
+          if [ "$rolled" != "0" ]; then echo "deployment failed and was rolled back" >&2; exit 1; fi
+
+      # (d) 画面。API を先、画面をあとにする。S3 は版管理つきなので、前の成果物に置き直せる。
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.frontend_artifact }}
+          path: frontend-dist
+      - name: publish the frontend
+        run: |
+          set -euo pipefail
+          aws s3 sync frontend-dist "s3://${{ vars.FRONTEND_BUCKET }}" --delete \
+            --cache-control "public,max-age=31536000,immutable" --exclude index.html
+          aws s3 cp frontend-dist/index.html "s3://${{ vars.FRONTEND_BUCKET }}/index.html" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/*" >/dev/null
+
+      # 動作の確認（段階 7 と 10）。失敗したら、次へ進まない。
+      # TODO: 認証つきの確認の呼び出しと主要な流れの確認は、骨格の確認の命令（Construction Verification Command）が
+      #       人の承認で決まったあと、同じ命令に置き換える（cicd-pipeline.md の「動作の確認の方法」）。
+      - name: smoke test
+        run: |
+          set -euo pipefail
+          base="${{ vars.PUBLIC_BASE_URL }}"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$base/api/actuator/health/liveness"
+          curl --fail --silent --show-error "$base/api/actuator/health/readiness"
+          # 認証が無い呼び出しは、401 で断られる（経路と安全の設定が効いていることの確認）
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/v1/me")
+          test "$status" = "401" || { echo "expected 401 but got $status" >&2; exit 1; }
+          curl --fail --silent --show-error "$base/" >/dev/null
+
+      # 失敗したときは、前のダイジェストで再デプロイするために、前の版のタスクの定義を指定する。
+      # 手動の戻し方は、cicd-pipeline.md の「戻し方」に従う。データベースの移行は戻さない（前へ進める）。
+      - name: roll back on failure
+        if: failure() && steps.taskdefs.outputs.app != ''
+        run: |
+          set -euo pipefail
+          family="${{ vars.ECS_APP_FAMILY }}"
+          current="${{ steps.taskdefs.outputs.app }}"
+          rev="${current##*:}"
+          if [ "$rev" -gt 1 ]; then
+            previous="${current%:*}:$((rev - 1))"
+            aws ecs update-service --cluster "${{ vars.ECS_CLUSTER }}" --service "${{ vars.ECS_SERVICE }}" \
+              --task-definition "$previous" >/dev/null
+            aws ecs wait services-stable --cluster "${{ vars.ECS_CLUSTER }}" --services "${{ vars.ECS_SERVICE }}"
+            echo "rolled back to $previous"
+          fi

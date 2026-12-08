@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 1 行ごとに JSON。項目: 時刻、重大度、correlationId、操作の種類、結果、申請の識別子、従業員の識別子。
+     資格（Bearer、JWT）とメールアドレスは、値の形で検出して伏せる（出力の検査）。[OB1、NFR6.3、SD5、SD10] -->
+<configuration>
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>correlationId</includeMdcKeyName>
+            <includeMdcKeyName>employeeId</includeMdcKeyName>
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <fieldNames>
+                <timestamp>time</timestamp>
+                <level>severity</level>
+            </fieldNames>
+            <jsonGeneratorDecorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
+                <defaultMask>****</defaultMask>
+                <valueMask>
+                    <value>(?i)bearer\s+[A-Za-z0-9._~+/=-]+</value>
+                    <mask>Bearer ****</mask>
+                </valueMask>
+                <valueMask>
+                    <value>eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*</value>
+                    <mask>****</mask>
+                </valueMask>
+                <valueMask>
+                    <value>[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}</value>
+                    <mask>****@****</mask>
+                </valueMask>
+            </jsonGeneratorDecorator>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="JSON"/>
+    </root>
+</configuration>

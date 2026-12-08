@@ -1,0 +1,10 @@
+.git
+.tools
+aidlc
+frontend
+infra
+**/build
+**/.gradle
+**/node_modules
+**/*.log
+.github

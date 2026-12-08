@@ -1,0 +1,13 @@
+# 移行用のタスク。画面と API は動かさず、移行の役割で Flyway だけを実行して終了する。
+spring:
+  main:
+    web-application-type: none
+  datasource:
+    url: ${MIGRATION_DB_URL}
+    username: ${MIGRATION_DB_USERNAME}
+    password: ${MIGRATION_DB_PASSWORD}
+  flyway:
+    enabled: true
+app:
+  relay:
+    enabled: false

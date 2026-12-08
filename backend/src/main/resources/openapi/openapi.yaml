@@ -1,0 +1,339 @@
+openapi: 3.0.3
+info:
+  title: 物品要求サービス API（U1 の範囲）
+  version: 1.0.0
+  description: |
+    契約 C1（画面とサーバーの間）と C2（申請の中身を読む窓口）の、U1 が実装する部分。
+    契約の変更は、項目の追加だけを許す。受け取る側は、知らない項目を無視する。
+    パスは、/v1 を含めて書く（契約のまとめの servers: /v1 に当たる）。
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /v1/me:
+    get:
+      summary: ログインした人の氏名、所属部門、役割
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/requests:
+    get:
+      summary: 自分の申請の一覧（20 件ごと、申請日の新しい順）
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, returned, withdrawn] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestPage" }
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      summary: 申請を作成して提出する
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitRequest" }
+      responses:
+        "201":
+          description: 提出した。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandResult" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/requests/{requestId}:
+    get:
+      summary: 申請の詳細。申請者と承認者だけ
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestDetail" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/approvals:
+    get:
+      summary: 承認待ちの申請の一覧（希望納期の近い順）
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPage" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/requests/{requestId}/approve:
+    post:
+      summary: 承認する
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: 承認した。ETag に新しい版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandResult" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+  /v1/workflows:
+    get:
+      summary: 選べる承認ワークフロー（U1 は固定の 1 つ）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WorkflowSummary" }
+  /v1/items:
+    get:
+      summary: 物品の一覧（U1 は固定の数件）
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+  /internal/v1/requests/{requestId}/rounds/{submissionRound}:
+    get:
+      summary: 提出の回ごとの申請の中身を、識別子だけで、読むだけで返す（サーバーの内側。役割 Internal.Read の資格）
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string } }
+        - { name: submissionRound, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InternalRound" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Me:
+      type: object
+      required: [employeeId, name, departmentId, roles]
+      properties:
+        employeeId: { type: string }
+        name: { type: string }
+        departmentId: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [approver, admin] }
+    SubmitRequest:
+      type: object
+      required: [constructionNumber, desiredDeliveryDate, workflowId, lines]
+      properties:
+        constructionNumber: { type: string, minLength: 1, maxLength: 10 }
+        desiredDeliveryDate: { type: string, format: date }
+        workflowId: { type: string }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [itemId, quantity]
+            properties:
+              itemId: { type: string }
+              quantity: { type: number, multipleOf: 0.01, minimum: 0.01, maximum: 99999.99 }
+    CommandResult:
+      type: object
+      required: [requestId, status, version]
+      properties:
+        requestId: { type: string }
+        status: { type: string, enum: [pending, approved, returned, withdrawn] }
+        version: { type: integer }
+    RequestPage:
+      type: object
+      required: [items, page, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [requestId, submittedAt, constructionNumber, firstItemName, lineCount, desiredDeliveryDate, status]
+            properties:
+              requestId: { type: string }
+              submittedAt: { type: string, format: date-time }
+              constructionNumber: { type: string }
+              firstItemName: { type: string }
+              lineCount: { type: integer }
+              desiredDeliveryDate: { type: string, format: date }
+              status: { type: string, enum: [pending, approved, returned, withdrawn] }
+        page: { type: integer }
+        totalPages: { type: integer }
+    RequestDetail:
+      type: object
+      required: [requestId, status, version, submissionRound, constructionNumber, desiredDeliveryDate, workflowName, lines, decisions]
+      properties:
+        requestId: { type: string }
+        status: { type: string, enum: [pending, approved, returned, withdrawn] }
+        version: { type: string }
+        submissionRound: { type: integer }
+        applicantName: { type: string }
+        constructionNumber: { type: string }
+        desiredDeliveryDate: { type: string, format: date }
+        workflowName: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [itemName, unitName, quantity]
+            properties:
+              itemName: { type: string }
+              unitName: { type: string }
+              quantity: { type: number, multipleOf: 0.01 }
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [result]
+            properties:
+              approverName: { type: string }
+              result: { type: string, enum: [pending, approved, returned] }
+              reason: { type: string }
+              decidedAt: { type: string, format: date-time }
+    ApprovalPage:
+      type: object
+      required: [items, page, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [requestId, etag, constructionNumber, firstItemName, lineCount, desiredDeliveryDate]
+            properties:
+              requestId: { type: string }
+              etag: { type: string }
+              applicantName: { type: string }
+              constructionNumber: { type: string }
+              firstItemName: { type: string }
+              lineCount: { type: integer }
+              desiredDeliveryDate: { type: string, format: date }
+        page: { type: integer }
+        totalPages: { type: integer }
+    WorkflowSummary:
+      type: object
+      required: [workflowId, name, departmentId, accepting]
+      properties:
+        workflowId: { type: string }
+        name: { type: string }
+        departmentId: { type: string }
+        accepting: { type: boolean }
+        stopReason: { type: string }
+        approverNames:
+          type: array
+          items: { type: string }
+    ItemPage:
+      type: object
+      required: [items, page, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [itemId, name, category, unit, identifier]
+            properties:
+              itemId: { type: string }
+              name: { type: string }
+              category: { type: string }
+              unit: { type: string }
+              identifier: { type: string }
+        page: { type: integer }
+        totalPages: { type: integer }
+    InternalRound:
+      type: object
+      required: [requestId, submissionRound, applicantId, constructionNumber, desiredDeliveryDate, workflowName, lines, decisions]
+      properties:
+        requestId: { type: string }
+        submissionRound: { type: integer }
+        applicantId: { type: string }
+        constructionNumber: { type: string }
+        desiredDeliveryDate: { type: string, format: date }
+        workflowName: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [itemName, unitName, quantity]
+            properties:
+              itemName: { type: string }
+              unitName: { type: string }
+              quantity: { type: number, multipleOf: 0.01 }
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [approverId, result]
+            properties:
+              approverId: { type: string }
+              result: { type: string, enum: [pending, approved, returned] }
+              reason: { type: string }
+              decidedAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        messages:
+          type: object
+          properties: { ja: { type: string }, en: { type: string } }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              messages: { type: object }
+        conflict:
+          type: object
+          properties:
+            changedByName: { type: string }
+            currentStatus: { type: string }
+            nextRequestId: { type: string }
+  responses:
+    Problem:
+      description: エラー（application/problem+json）
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

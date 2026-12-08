@@ -1,0 +1,128 @@
+# main へのマージ（スカッシュ）ごとの流れ。段階 5〜10（cicd-pipeline.md）。
+#   ビルド → ステージングへ自動 → （成功すれば）本番の変更の確認 → 人の承認 → 本番へ
+# 継続的デプロイ（本番への全コミットの自動デプロイ）は採用しない。本番は、必ず人の承認を通る。
+# AWS の環境が手配されるまで（手配 X2）、このファイルは書いてあるだけで、実行されない。
+name: main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: main-deploy
+  cancel-in-progress: false
+
+jobs:
+  # 段階 1〜4 は、マージの前にプルリクエストで通っている。ここでは、マージ後の main でも同じ検査を再実行する。
+  checks:
+    name: checks on main
+    uses: ./.github/workflows/pr-checks.yml
+
+  # 段階 5: ビルド。コミットの識別子とダイジェストで、ステージングの ECR に置く。
+  build:
+    name: build image and frontend
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    outputs:
+      image_digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: build and push
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          # 同じコミットからは、同じイメージ。タグは参照の目印で、デプロイは、ダイジェストで指定する。
+          tags: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+          provenance: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: build frontend
+        run: |
+          npm ci
+          npm run build
+        working-directory: frontend
+        env:
+          VITE_ENTRA_CLIENT_ID: ${{ vars.VITE_ENTRA_CLIENT_ID }}
+          VITE_ENTRA_TENANT_ID: ${{ vars.VITE_ENTRA_TENANT_ID }}
+          VITE_API_SCOPE: ${{ vars.VITE_API_SCOPE }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend/dist
+          retention-days: 30
+
+  # 段階 6 と 7: ステージングへ自動でデプロイし、動作を確認する。
+  staging:
+    name: staging
+    needs: build
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+      image_digest: ${{ needs.build.outputs.image_digest }}
+      frontend_artifact: frontend-dist-${{ github.sha }}
+    secrets: inherit
+
+  # 段階 8 の前半: 本番の Terraform の変更の確認（plan）を、承認の前に、承認者が見られる形で出す。
+  # 変更の確認は、何も変えない。
+  production-plan:
+    name: production plan (review before approval)
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production-plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+      - name: terraform plan (production)
+        run: |
+          terraform -chdir=infra/terraform/envs/production init -input=false -backend-config=backend.hcl
+          terraform -chdir=infra/terraform/envs/production plan -input=false -no-color | tee plan.txt
+      - name: show the plan and the change window in the summary
+        run: |
+          {
+            echo '## Production change review'
+            echo
+            echo '- 停止を伴う変更は、夜間と休日だけに行う。承認の前に、変更の時間帯を確認すること。'
+            echo '- 承認者: 技術リーダーとプロダクトオーナー（GitHub の環境 production の必須の承認者）。'
+            echo
+            echo '```'
+            tail -n 200 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # 段階 8 の後半と 9、10: 人の承認（環境 production の保護の規則）を通ってから、同じダイジェストで本番へ。
+  # 環境 production には、必須の承認者（技術リーダーとプロダクトオーナー）を、GitHub の設定で置く。
+  production:
+    name: production
+    needs: [build, production-plan]
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: production
+      image_digest: ${{ needs.build.outputs.image_digest }}
+      frontend_artifact: frontend-dist-${{ github.sha }}
+    secrets: inherit

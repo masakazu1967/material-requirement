@@ -1,0 +1,1 @@
+.tools/dgradle.sh ./gradlew -p backend test jacocoTestCoverageVerification && npm --prefix frontend run test:coverage && npm --prefix frontend run e2e
