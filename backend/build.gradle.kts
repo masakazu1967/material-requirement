@@ -75,6 +75,12 @@ tasks.withType<Test> {
     // Cucumber のシナリオを JUnit Platform で実行する。
     systemProperty("cucumber.junit-platform.naming-strategy", "long")
     environment("TESTCONTAINERS_RYUK_DISABLED", System.getenv("TESTCONTAINERS_RYUK_DISABLED") ?: "false")
+    // 10 万件の性能の試験（item/perf）は、毎回の試験には含めない。-Pperf=true のときだけ実行する（夜間の実行）。
+    if (!project.hasProperty("perf")) {
+        exclude("**/item/perf/**")
+    }
+    // 試験用の OpenSearch の画像の置き場を、環境の値で指定できるようにする（公開のミラーなど）。
+    System.getenv("TEST_OPENSEARCH_IMAGE")?.let { environment("TEST_OPENSEARCH_IMAGE", it) }
     finalizedBy(tasks.named("jacocoTestReport"))
 }
 

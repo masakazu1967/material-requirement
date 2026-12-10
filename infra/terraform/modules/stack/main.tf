@@ -84,6 +84,38 @@ variable "db_multi_az" {
   default = true
 }
 
+variable "search_node_count" {
+  type        = number
+  default     = 1
+  description = "検索のサービスのノード数（ステージング 1、本番 3）"
+}
+
+variable "search_azs" {
+  type        = list(string)
+  default     = ["ap-northeast-1a", "ap-northeast-1c", "ap-northeast-1d"]
+  description = "検索のノードの AZ。先頭の 2 つは、network の azs と同じ並びにする"
+}
+
+variable "search_instance_type" {
+  type    = string
+  default = "r6g.large"
+}
+
+variable "search_heap_size" {
+  type    = string
+  default = "8g"
+}
+
+variable "search_data_volume_gb" {
+  type    = number
+  default = 100
+}
+
+variable "opensearch_image" {
+  type        = string
+  description = "OpenSearch のイメージ（版を固定。例: <アカウント>.dkr.ecr.<リージョン>.amazonaws.com/opensearch:2.19.1）"
+}
+
 variable "alarm_emails" {
   type    = list(string)
   default = []
@@ -184,7 +216,9 @@ module "compute" {
   app_secret_arn                = module.data.app_secret_arn
   relay_secret_arn              = module.data.relay_secret_arn
   migrate_secret_arn            = module.data.master_secret_arn
-  app_environment               = var.app_environment
+  app_environment               = merge(var.app_environment, module.search.app_environment)
+  extra_secrets                 = module.search.app_secrets
+  extra_secret_arns             = module.search.secret_arns
   task_cpu                      = var.task_cpu
   task_memory                   = var.task_memory
   min_tasks                     = var.min_tasks
@@ -192,6 +226,29 @@ module "compute" {
   replicate_to_account_id       = var.replicate_images_to_account_id
   replication_source_account_id = var.replication_source_account_id
   tags                          = local.tags
+}
+
+# 物品の検索のサービス（U2）。ノード数だけが、ステージングと本番の違い。
+module "search" {
+  source                   = "../search"
+  name_prefix              = local.name_prefix
+  region                   = var.region
+  vpc_id                   = module.network.vpc_id
+  azs                      = var.search_azs
+  app_subnet_ids           = module.network.app_subnet_ids
+  nat_gateway_ids          = module.network.nat_gateway_ids
+  server_security_group_id = module.network.app_security_group_id
+  ecs_cluster_name         = module.compute.cluster_name
+  ecs_cluster_arn          = module.compute.cluster_arn
+  node_count               = var.search_node_count
+  instance_type            = var.search_instance_type
+  heap_size                = var.search_heap_size
+  data_volume_gb           = var.search_data_volume_gb
+  opensearch_image         = var.opensearch_image
+  log_group_name           = module.compute.log_group_name
+  logs_kms_key_arn         = module.kms.key_arns["logs"]
+  sns_topic_arn            = module.messaging.topic_arn
+  tags                     = local.tags
 }
 
 module "delivery" {

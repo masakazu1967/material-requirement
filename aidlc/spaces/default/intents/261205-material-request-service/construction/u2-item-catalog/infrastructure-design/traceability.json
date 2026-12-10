@@ -1,0 +1,206 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-item-catalog",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR2.7",
+    "NFR2.14",
+    "NFR2.15",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR2.8",
+    "NFR2.9",
+    "NFR2.6",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR2.2",
+    "NFR5.1",
+    "NFR5.8",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR2.11",
+    "NFR3.2",
+    "NFR2.10",
+    "NFR3.1",
+    "NFR3.9",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR3.8"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md OpenSearch 3ノード、RDS の pg_trgm"
+    },
+    {
+      "id": "NFR2.7",
+      "status": "N/A",
+      "target": "N/A: 人事の情報の窓口は u1 の資源"
+    },
+    {
+      "id": "NFR2.14",
+      "status": "OK",
+      "target": "cicd-pipeline.md 試験（共通の例の一覧）"
+    },
+    {
+      "id": "NFR2.15",
+      "status": "OK",
+      "target": "cicd-pipeline.md 性能の試験（5000ページ目）"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "N/A: 画面の設計"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "N/A: 画面の設計"
+    },
+    {
+      "id": "NFR2.8",
+      "status": "OK",
+      "target": "infrastructure-specification.md 規模（3ノード、EBS 20GB）、monitoring-design.md の容量の知らせ"
+    },
+    {
+      "id": "NFR2.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md 規模、cicd-pipeline.md の性能の試験"
+    },
+    {
+      "id": "NFR2.6",
+      "status": "OK",
+      "target": "monitoring-design.md 切り替えと遮断の指標と知らせ（資源は、サーバーの中）"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "N/A",
+      "target": "N/A: 取引の設計で満たす（u1 の RDS）"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "N/A: 主キーの読み取り（u1 の RDS）"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md ECS（Fargate、u1）の反映の処理。monitoring-design.md の反映の遅れの知らせ"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "N/A",
+      "target": "N/A: 画面の表示の目標。インフラの資源は要らない（u1 の CloudFront と ALB）"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "N/A: 認証は u1 の入り口"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "N/A",
+      "target": "N/A: 頻度の制限はサーバーの中（SD7）"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "monitoring-design.md ログに検索の文字を残さない"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md Secrets Manager（資格と証明書）"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "N/A: 権限の確認は u1 の入り口とサーバーの中"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md 非公開のサブネット、安全のグループ、TLS、EBS の暗号化（KMS）"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "N/A",
+      "target": "N/A: 問い合わせの組み立てはサーバーの中（設計 SD3）"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "N/A",
+      "target": "N/A: 入力の検査はサーバーの中"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "N/A",
+      "target": "N/A: 索引に書く項目はサーバーの中（SD5）"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "N/A",
+      "target": "N/A: データベースを正とする判定はサーバーの中"
+    },
+    {
+      "id": "NFR2.11",
+      "status": "N/A",
+      "target": "N/A: サーバーの中の処理の枠（資源は u1 の ECS）"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md 3つの AZ、3ノード、全ノードが管理の資格（管理ノードの確認に答えた）"
+    },
+    {
+      "id": "NFR2.10",
+      "status": "OK",
+      "target": "cicd-pipeline.md 性能の試験（全件の作り直し）、monitoring-design.md 作り直しの時間"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "N/A: u1 の ECS と RDS（複数 AZ）"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "N/A",
+      "target": "N/A: 人事の情報の窓口は u1 の資源。読めないときの振る舞いはサーバーの中（RL6）"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "monitoring-design.md 切り替えの知らせ。cicd-pipeline.md 切り替えの試験"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "N/A: 取引の設計（RDS の反映待ちの表）"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "monitoring-design.md 失敗の知らせ"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "cicd-pipeline.md 索引の初回の作成（全件の作り直し）。索引のバックアップは取らない"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "cicd-pipeline.md 検索のサービスの更新（夜間と休日）"
+    }
+  ]
+}

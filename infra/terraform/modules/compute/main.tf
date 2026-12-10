@@ -81,6 +81,18 @@ variable "app_environment" {
   description = "秘密でない設定（AUTH_ISSUER、AUTH_AUDIENCE、AUTH_JWK_SET_URI、HR_BASE_URL、WORKFLOW_* など）"
 }
 
+variable "extra_secrets" {
+  type        = list(object({ name = string, valueFrom = string }))
+  default     = []
+  description = "サーバーのタスクに足す秘密（Secrets Manager の参照）。U2 の検索のサービスの資格とカーソルの署名鍵"
+}
+
+variable "extra_secret_arns" {
+  type        = list(string)
+  default     = []
+  description = "extra_secrets が指す Secrets Manager の秘密の ARN（実行の役割に、読む権限を足す）"
+}
+
 variable "task_cpu" {
   type    = number
   default = 1024
@@ -233,7 +245,7 @@ data "aws_iam_policy_document" "execution" {
   }
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.app_secret_arn, var.relay_secret_arn]
+    resources = concat([var.app_secret_arn, var.relay_secret_arn], var.extra_secret_arns)
   }
   statement {
     actions   = ["kms:Decrypt"]
@@ -364,12 +376,12 @@ resource "aws_ecs_task_definition" "app" {
     stopTimeout  = 30
     portMappings = [{ containerPort = 8080, protocol = "tcp" }]
     environment  = local.app_environment
-    secrets = [
+    secrets = concat([
       { name = "DB_USERNAME", valueFrom = "${var.app_secret_arn}:username::" },
       { name = "DB_PASSWORD", valueFrom = "${var.app_secret_arn}:password::" },
       { name = "RELAY_DB_USERNAME", valueFrom = "${var.relay_secret_arn}:username::" },
       { name = "RELAY_DB_PASSWORD", valueFrom = "${var.relay_secret_arn}:password::" },
-    ]
+    ], var.extra_secrets)
     readonlyRootFilesystem = false
     logConfiguration = {
       logDriver = "awslogs"
@@ -642,6 +654,14 @@ output "ecr_repository_url" {
 
 output "cluster_name" {
   value = aws_ecs_cluster.this.name
+}
+
+output "cluster_arn" {
+  value = aws_ecs_cluster.this.arn
+}
+
+output "log_group_arn" {
+  value = aws_cloudwatch_log_group.app.arn
 }
 
 output "service_name" {

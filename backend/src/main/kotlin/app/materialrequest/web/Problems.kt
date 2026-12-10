@@ -44,6 +44,7 @@ class ProblemWriter(private val mapper: ObjectMapper) {
         if (error.errors.isNotEmpty()) {
             body["errors"] = error.errors.map { mapOf("field" to it.field, "messages" to mapOf("ja" to it.ja, "en" to it.en)) }
         }
+        error.extras.forEach { (key, value) -> body[key] = value }
         error.conflict?.let { c ->
             val conflict = linkedMapOf<String, Any>("currentStatus" to c.currentStatus)
             changedByName?.let { conflict["changedByName"] = it }

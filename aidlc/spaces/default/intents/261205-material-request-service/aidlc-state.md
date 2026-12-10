@@ -63,6 +63,20 @@
 
 
 
+- **Construction Verification Command**: .tools/dgradle.sh ./gradlew -p backend test jacocoTestCoverageVerification && npm --prefix frontend run test:coverage && npm --prefix frontend run e2e
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -123,7 +137,9 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-08T02:54:00Z
+- **Last Updated**: 2026-12-10T11:23:44Z
+
+- **Construction Autonomy Mode**: autonomous
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

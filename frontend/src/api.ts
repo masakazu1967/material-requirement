@@ -1,6 +1,10 @@
 import type {
   ApprovalRow,
   Item,
+  ItemInputBody,
+  ItemOptions,
+  ItemQuery,
+  ItemSearchPage,
   Me,
   MyRequestRow,
   Page,
@@ -47,7 +51,12 @@ export function createApi(
 
   async function call<T>(
     path: string,
-    init: { method?: string; headers?: Record<string, string>; body?: unknown } = {},
+    init: {
+      method?: string;
+      headers?: Record<string, string>;
+      body?: unknown;
+      signal?: AbortSignal;
+    } = {},
   ): Promise<{ data: T; etag: string | null }> {
     const token = await getToken();
     const response = await doFetch(`${base}${path}`, {
@@ -60,6 +69,7 @@ export function createApi(
         ...init.headers,
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      signal: init.signal,
     });
     if (!response.ok) {
       if (response.status === 401) options.onUnauthenticated?.();
@@ -78,6 +88,18 @@ export function createApi(
     me: () => call<Me>('/me').then((r) => r.data),
     workflows: () => call<Workflow[]>('/workflows').then((r) => r.data),
     items: () => call<Page<Item>>('/items').then((r) => r.data),
+    /** 物品の検索。入力のたびに前の検索を取り消せるよう、signal を受け取る。 */
+    searchItems: (params: ItemQuery, signal?: AbortSignal) =>
+      call<ItemSearchPage>(`/items${query({ ...params })}`, { signal }).then((r) => r.data),
+    itemOptions: () => call<ItemOptions>('/items/options').then((r) => r.data),
+    registerItem: (body: ItemInputBody) =>
+      call<Item>('/items', { method: 'POST', body }).then((r) => r.data),
+    updateItem: (id: string, version: number, body: ItemInputBody) =>
+      call<Item>(`/items/${id}`, {
+        method: 'PUT',
+        body,
+        headers: { 'If-Match': `"${version}"` },
+      }).then((r) => r.data),
     myRequests: (page = 1) =>
       call<Page<MyRequestRow>>(`/requests${query({ page })}`).then((r) => r.data),
     approvals: (page = 1) =>

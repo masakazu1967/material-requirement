@@ -197,6 +197,8 @@ class TestContextInitializer : ApplicationContextInitializer<ConfigurableApplica
                 "app.workflow.approver-ids=${Personas.approver1.employeeId}",
                 "app.admin-employee-ids=${Personas.admin.employeeId}",
                 "app.relay.enabled=false",
+                // U2: 試験用の使い捨ての鍵（秘密ではない）。検索のサービスは使わず、データベースの検索で動く。
+                "app.item.cursor-signing-key=test-only-cursor-signing-key-0123456789",
             ).applyTo(context)
     }
 }

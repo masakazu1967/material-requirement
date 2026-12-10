@@ -8,6 +8,7 @@ staging_account_id        = "000000000000"
 alb_certificate_arn       = "arn:aws:acm:ap-northeast-1:000000000000:certificate/00000000-0000-0000-0000-000000000000"
 alb_origin_domain         = "origin.example.invalid"
 alarm_emails              = []
+opensearch_image          = "000000000000.dkr.ecr.ap-northeast-1.amazonaws.com/opensearch:2.19.1" # TODO: 取り込んだイメージ（脆弱性の検査済み）に置き換える
 
 app_environment = {
   AUTH_ISSUER           = "https://login.microsoftonline.com/TENANT_ID/v2.0"

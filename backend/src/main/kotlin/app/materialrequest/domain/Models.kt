@@ -70,9 +70,12 @@ data class ItemInfo(
     val name: String,
     val category: String,
     val unit: String,
+    /** active（使用中）か inactive（使用停止）。searchItems は使用中だけを返す（BR10.13）。 */
+    val status: String = "active",
 )
 
-data class ItemNameAndUnit(val name: String, val unit: String)
+/** 提出のときに、明細へ写す名前と単位。status は、使用停止の判定のために U4 が使う（BR10.13）。 */
+data class ItemNameAndUnit(val name: String, val unit: String, val status: String = "active")
 
 data class RequestRow(
     val requestId: UUID,

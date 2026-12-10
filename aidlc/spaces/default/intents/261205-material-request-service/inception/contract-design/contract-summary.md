@@ -196,6 +196,7 @@ paths:
       parameters:
         - { name: q, in: query, schema: { type: string } }
         - { name: category, in: query, schema: { type: string } }
+        - { name: status, in: query, description: 使用中、使用停止、すべて。省略は active（画面8）。画面6は all を使う（U2 の機能の設計 BR10.8）, schema: { type: string, enum: [active, inactive, all], default: active } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200":
@@ -204,29 +205,70 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
     post:
-      summary: 物品を登録する（要求者と管理者。物品名が空のときは拒否する）
+      summary: 物品を登録する（要求者と管理者。物品名が空のときは拒否する。同名で同じ種類の物品がすでにあるときは、confirmDuplicate がなければ 409 duplicate-item を返す）
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ItemInput" }
       responses:
-        "201": { description: 登録した }
+        "201":
+          description: 登録した。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /items/options:
+    get:
+      summary: 物品の入力の選択肢（登録済みの種類の一覧と、設定の単位の一覧）。U2 が提供（U2 の機能の設計 BR10.3、BR10.4）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items: { type: string }
+                  units:
+                    type: array
+                    items: { type: string }
   /items/{itemId}:
+    get:
+      summary: 物品の今の値（データベースの値）。更新の欄を開くとき、版番号を取る。U2 が提供（U2 の機能の設計 BR10.7）
+      responses:
+        "200":
+          description: OK。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemDetail" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
     put:
-      summary: 物品を更新する（提出済みの申請の明細は変わらない）
+      summary: 物品を更新する（提出済みの申請の明細は変わらない。版番号が合うときだけ更新する）
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ItemInput" }
       responses:
-        "200": { description: 更新した }
+        "200":
+          description: 更新した。ETag に新しい版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
         "400": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /admin/workflows:
     get:
       summary: すべての部門の承認ワークフローの一覧（管理者だけ）
@@ -455,16 +497,30 @@ components:
               name: { type: string }
               category: { type: string }
               unit: { type: string }
-              identifier: { type: string }
+              identifier: { type: string, description: 同名の物品を見分ける物品番号（itemNo） }
+              status: { type: string, enum: [active, inactive] }
+              version: { type: string }
         page: { type: integer }
         totalPages: { type: integer }
+    ItemDetail:
+      type: object
+      properties:
+        itemId: { type: string }
+        identifier: { type: string }
+        name: { type: string }
+        category: { type: string }
+        unit: { type: string }
+        status: { type: string, enum: [active, inactive] }
+        version: { type: string }
     ItemInput:
       type: object
       required: [name, category, unit]
       properties:
         name: { type: string, minLength: 1 }
         category: { type: string }
-        unit: { type: string, minLength: 1 }
+        unit: { type: string, minLength: 1, description: 設定の単位の一覧にある値 }
+        status: { type: string, enum: [active, inactive], default: active }
+        confirmDuplicate: { type: boolean, description: 登録のときだけ。同名で同じ種類の物品がすでにあることを確認したとき true }
     Problem:
       type: object
       required: [type, title, status]
@@ -476,6 +532,18 @@ components:
             changedByName: { type: string }
             currentStatus: { type: string }
             nextRequestId: { type: string, description: 連続操作のとき、次の申請の識別子（なければ省略） }
+        duplicates:
+          type: array
+          description: 409 duplicate-item のときに返す。重なった物品（U2 の機能の設計 BR10.5）
+          items:
+            type: object
+            properties:
+              itemId: { type: string }
+              identifier: { type: string }
+              name: { type: string }
+              category: { type: string }
+              unit: { type: string }
+              status: { type: string }
         type: { type: string, description: エラーの種類を表す識別子（URI） }
         title: { type: string }
         status: { type: integer }
@@ -513,7 +581,9 @@ components:
 | 同じ冪等キーの処理が進行中 | 409 | request-in-progress | 「処理中です」を出し、Retry-After の後に同じ冪等キーで読み直す。二重の提出にならない [stories: US1.5] |
 | ワークフローが見つからない | 404 | workflow-not-found | 一覧を読み直す |
 | ワークフローが受け付け停止 | 409 | workflow-stopped | 「受け付けを止めています。別のワークフローを選ぶか、管理者に連絡してください」を出す [stories: US5.4] |
-| 物品が見つからない（提出、更新） | 400 | validation（errors に itemId） | 項目の横に誤りを出す |
+| 物品が見つからない（提出） | 400 | validation（errors に itemId） | 項目の横に誤りを出す |
+| 物品が見つからない（更新） | 404 | item-not-found | 一覧を読み直す |
+| 同名で同じ種類の物品がすでにある（登録） | 409 | duplicate-item | 重なった物品の一覧と、「それでも登録」を出す。confirmDuplicate を付けて、もう一度送る |
 | 人事の情報が読めない（画面からの同期の呼び出し） | 503 | upstream-unavailable | 操作を中止し、「しばらくしてからもう一度」を出す。自動の再試行は2回まで [Q4] |
 
 **エラーの優先（判定の順）**: 資格と権限（401、403）、入力の誤り（400）、状態が操作を許さない（409）、版番号の不一致（412）の順に判定する。状態が操作を許さないときは、版番号の一致にかかわらず 409 を返し、problem の conflict 項目に、操作できなくした人の氏名（changedByName）と、現在の状態（currentStatus）、連続操作のとき次の申請の識別子（nextRequestId）を含める。412 は、状態はその操作を許しているのに、版番号だけが合わないときに限る。これにより、同時操作で先に確定された側の理由が、承認者に必ず届く。 [stories: US2.6][requirements: FR3.7]
@@ -657,7 +727,7 @@ shared-schema:
           output: "list of { itemId, name, category, unit, identifier }"
         - name: getItemNames
           input: { itemIds: list of string }
-          output: "map of itemId to { name, unit }"
+          output: "map of itemId to { name, unit, status }  # status は active か inactive（U2 の機能の設計 BR10.13）"
           errors: [item-not-found]
   test-doubles:
     - 複数のワークフロー、複数の承認者

@@ -35,7 +35,8 @@ jobs:
       # 段階 1: 書式と静的解析（失敗したらマージできない。NFR8.3）
       - name: ktlint and detekt
         run: ./gradlew -p backend ktlintCheck detekt
-      # 段階 2 と 3: 試験（Cucumber と JUnit。Testcontainers が Docker を使う）と、行カバレッジ 80%
+      # 段階 2 と 3: 試験（Cucumber と JUnit。Testcontainers が Docker を使い、PostgreSQL と、U2 の OpenSearch を起動する）と、行カバレッジ 80%
+      # 100,000 件の性能の試験（item/perf）は、毎晩の別の流れ（nightly-perf.yml）で実行する。
       # 基準（backend/build.gradle.kts の jacocoTestCoverageVerification）は、ここで弱めない。 NFR8.2
       - name: tests and coverage gate
         run: ./gradlew -p backend test jacocoTestReport jacocoTestCoverageVerification
@@ -137,6 +138,15 @@ jobs:
         with:
           scan-type: image
           image-ref: material-request:scan
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true
+      # U2: 検索のサービス（OpenSearch）のイメージ。試験と本番で使う版（固定）を、同じ基準で検査する。
+      - name: trivy opensearch image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: public.ecr.aws/opensearchproject/opensearch:2.19.1
           severity: CRITICAL,HIGH
           exit-code: '1'
           ignore-unfixed: true

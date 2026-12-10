@@ -1,0 +1,35 @@
+# 毎晩の性能の試験（U2: 物品 100,000 件）。変更の提案ごとの検査（pr-checks.yml）には入れない（時間が長いため）。
+# 目標を満たさないときは、失敗する。目標は、試験の中の値で、この流れで弱めない。
+name: nightly-perf
+
+on:
+  schedule:
+    - cron: '0 17 * * *' # 毎日 02:00（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    name: item search performance (100k items)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: perf tests
+        run: ./gradlew -p backend test --tests 'app.materialrequest.item.perf.*' -Pperf=true
+      - name: upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-reports
+          path: |
+            backend/build/reports/tests
+            backend/build/test-results
+          retention-days: 30

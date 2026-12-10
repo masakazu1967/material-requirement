@@ -4,6 +4,7 @@ import type { AuthProvider } from './auth';
 import { createApi } from './api';
 import { ApiContext, useLoad } from './common';
 import { I18nProvider, useI18n } from './i18n';
+import { ItemsPage } from './items/ItemsPage';
 import { ApprovalsPage, MyRequestsPage, NewRequestPage, RequestDetailPage } from './pages';
 
 function Shell({ api }: { api: ReturnType<typeof createApi> }) {
@@ -16,6 +17,7 @@ function Shell({ api }: { api: ReturnType<typeof createApi> }) {
         <nav>
           <Link to="/">{t('navMine')}</Link>
           <Link to="/new">{t('navNew')}</Link>
+          <Link to="/items">{t('navItems')}</Link>
           {isApprover ? <Link to="/approvals">{t('navApprovals')}</Link> : null}
         </nav>
         <button type="button" data-testid="lang-toggle" onClick={toggle}>
@@ -26,6 +28,7 @@ function Shell({ api }: { api: ReturnType<typeof createApi> }) {
         <Routes>
           <Route path="/" element={<MyRequestsPage />} />
           <Route path="/new" element={<NewRequestPage />} />
+          <Route path="/items" element={<ItemsPage />} />
           <Route path="/approvals" element={<ApprovalsPage />} />
           <Route path="/requests/:requestId" element={<RequestDetailPage />} />
         </Routes>

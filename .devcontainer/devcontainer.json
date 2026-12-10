@@ -1,0 +1,32 @@
+{
+  "name": "material-request-service",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "21", "installGradle": false, "installMaven": false },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/terraform:1": { "version": "1.10.5", "tflint": "none", "terragrunt": "none" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/aws-cli:1": {}
+  },
+  "containerEnv": {
+    "TZ": "Asia/Tokyo",
+    "TESTCONTAINERS_RYUK_DISABLED": "true",
+    "TEST_POSTGRES_IMAGE": "public.ecr.aws/docker/library/postgres:16-alpine"
+  },
+  "forwardPorts": [5173, 8080],
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "fwcd.kotlin",
+        "vscjava.vscode-java-pack",
+        "vscjava.vscode-gradle",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-playwright.playwright",
+        "hashicorp.terraform",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}

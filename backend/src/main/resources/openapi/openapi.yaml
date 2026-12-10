@@ -117,17 +117,95 @@ paths:
                 items: { $ref: "#/components/schemas/WorkflowSummary" }
   /v1/items:
     get:
-      summary: 物品の一覧（U1 は固定の数件）
+      summary: 物品の検索（U2。20 件ごと、物品名順）。q は、空白で区切った語のすべてを含むものに一致する
       parameters:
-        - { name: q, in: query, schema: { type: string } }
-        - { name: category, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: category, in: query, schema: { type: string, maxLength: 50 } }
+        - { name: status, in: query, schema: { type: string, enum: [active, inactive, all], default: active } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: cursor, in: query, description: 前後のページへ移る、署名つきの cursor（問い合わせに結びつく）, schema: { type: string } }
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    post:
+      summary: 物品を登録する（U2）。同名で同じ種類があるときは、409 と duplicates を返し、confirmDuplicate=true で登録できる
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemInput" }
+      responses:
+        "201":
+          description: 登録した。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/items/options:
+    get:
+      summary: 入力の選択肢（登録済みの種類と、設定の単位）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemOptions" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/items/{itemId}:
+    get:
+      summary: 物品を 1 件取得する（データベースから。検索のサービスを待たない）
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK。ETag に版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      summary: 物品を更新する（名前、種類、単位、状態）。If-Match に今の版番号が必要
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemInput" }
+      responses:
+        "200":
+          description: 更新した。ETag に新しい版番号を返す
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /internal/v1/requests/{requestId}/rounds/{submissionRound}:
     get:
       summary: 提出の回ごとの申請の中身を、識別子だけで、読むだけで返す（サーバーの内側。役割 Internal.Read の資格）
@@ -261,23 +339,47 @@ components:
         approverNames:
           type: array
           items: { type: string }
+    Item:
+      type: object
+      required: [itemId, name, category, unit, identifier]
+      properties:
+        itemId: { type: string }
+        itemNo: { type: integer, format: int64 }
+        name: { type: string }
+        category: { type: string }
+        unit: { type: string }
+        identifier: { type: string, description: 物品番号の文字列 }
+        status: { type: string, enum: [active, inactive] }
+        version: { type: integer }
+    ItemInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 200 }
+        category: { type: string, maxLength: 50 }
+        unit: { type: string }
+        status: { type: string, enum: [active, inactive], description: 更新のとき。省略すると今の状態を保つ }
+        confirmDuplicate: { type: boolean, description: 登録のとき。同名で同じ種類があっても登録する }
+    ItemOptions:
+      type: object
+      required: [categories, units]
+      properties:
+        categories:
+          type: array
+          items: { type: string }
+        units:
+          type: array
+          items: { type: string }
     ItemPage:
       type: object
       required: [items, page, totalPages]
       properties:
         items:
           type: array
-          items:
-            type: object
-            required: [itemId, name, category, unit, identifier]
-            properties:
-              itemId: { type: string }
-              name: { type: string }
-              category: { type: string }
-              unit: { type: string }
-              identifier: { type: string }
+          items: { $ref: "#/components/schemas/Item" }
         page: { type: integer }
         totalPages: { type: integer }
+        nextCursor: { type: string, nullable: true }
+        prevCursor: { type: string, nullable: true }
     InternalRound:
       type: object
       required: [requestId, submissionRound, applicantId, constructionNumber, desiredDeliveryDate, workflowName, lines, decisions]
@@ -331,6 +433,17 @@ components:
             changedByName: { type: string }
             currentStatus: { type: string }
             nextRequestId: { type: string }
+        duplicates:
+          type: array
+          description: 同名で同じ種類の物品（409 duplicate-item のとき）
+          items:
+            type: object
+            properties:
+              itemId: { type: string }
+              itemNo: { type: integer, format: int64 }
+              name: { type: string }
+              category: { type: string }
+              status: { type: string }
   responses:
     Problem:
       description: エラー（application/problem+json）

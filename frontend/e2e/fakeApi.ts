@@ -37,9 +37,28 @@ interface StoredRequest {
   submittedAt: string;
 }
 
+interface StoredItem {
+  itemId: string;
+  name: string;
+  category: string;
+  unit: string;
+  identifier: string;
+  itemNo: number;
+  status: string;
+  version: number;
+}
+
 export class FakeApi {
   requests: StoredRequest[] = [];
   submitted: unknown[] = [];
+  /** 物品の検索で受けた問い合わせの文字列（取り消しや待ちの確認に使う）。 */
+  searches: string[] = [];
+  catalog: StoredItem[] = ITEMS.map((i, n) => ({
+    ...i,
+    itemNo: n + 1,
+    status: 'active',
+    version: 1,
+  }));
 
   async install(page: Page, who: Who): Promise<void> {
     await page.addInitScript((token) => {
@@ -67,6 +86,89 @@ export class FakeApi {
     });
   }
 
+  private fold(text: string): string {
+    return text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  }
+
+  private searchItems(route: Route, url: URL) {
+    this.searches.push(url.search);
+    const words = this.fold(url.searchParams.get('q') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const category = url.searchParams.get('category');
+    const status = url.searchParams.get('status') ?? 'active';
+    const page = Number(url.searchParams.get('page') ?? '1');
+    const found = this.catalog
+      .filter((i) => words.every((w) => this.fold(i.name).includes(w)))
+      .filter((i) => !category || i.category === category)
+      .filter((i) => status === 'all' || i.status === status)
+      .sort((a, b) => (this.fold(a.name) < this.fold(b.name) ? -1 : 1));
+    const size = 20;
+    const totalPages = Math.ceil(found.length / size);
+    const body: Record<string, unknown> = {
+      items: found.slice((page - 1) * size, page * size),
+      page,
+      totalPages,
+    };
+    if (page < totalPages) body.nextCursor = `c${page + 1}`;
+    if (page > 1) body.prevCursor = `c${page - 1}`;
+    return this.json(route, 200, body);
+  }
+
+  private registerItem(
+    route: Route,
+    body: { name: string; category: string; unit: string; confirmDuplicate?: boolean },
+  ) {
+    const duplicates = this.catalog.filter(
+      (i) => this.fold(i.name) === this.fold(body.name.trim()) && i.category === body.category,
+    );
+    if (duplicates.length > 0 && !body.confirmDuplicate)
+      return this.problem(
+        route,
+        409,
+        'duplicate-item',
+        '同じ名前と種類の物品があります。',
+        'Duplicate.',
+        {
+          duplicates: duplicates.map((d) => ({ ...d })),
+        },
+      );
+    const no = this.catalog.length + 1;
+    const created = {
+      itemId: `00000000-0000-4000-8000-0000000002${String(no).padStart(2, '0')}`,
+      name: body.name.trim(),
+      category: body.category,
+      unit: body.unit,
+      identifier: String(no),
+      itemNo: no,
+      status: 'active',
+      version: 1,
+    };
+    this.catalog.push(created);
+    return this.json(route, 201, created, { ETag: '"1"' });
+  }
+
+  private updateItem(
+    route: Route,
+    itemId: string,
+    ifMatch: string | undefined,
+    body: { name: string; category: string; unit: string; status?: string },
+  ) {
+    const found = this.catalog.find((i) => i.itemId === itemId);
+    if (!found) return this.problem(route, 404, 'item-not-found', '見つかりません。', 'Not found.');
+    if (ifMatch !== `"${found.version}"`)
+      return this.problem(route, 412, 'stale-version', '更新されています。', 'Stale.');
+    Object.assign(found, {
+      ...body,
+      version: found.version + 1,
+      status: body.status ?? found.status,
+    });
+    return this.json(route, 200, found, { ETag: `"${found.version}"` });
+  }
+
   private async handle(route: Route, who: Who) {
     const request = route.request();
     const url = new URL(request.url());
@@ -86,7 +188,19 @@ export class FakeApi {
         },
       ]);
     }
-    if (path === '/items') return this.json(route, 200, { items: ITEMS, page: 1, totalPages: 1 });
+    if (path === '/items/options')
+      return this.json(route, 200, { categories: ['金具', '電材'], units: ['個', '本', 'm'] });
+    if (path === '/items' && method === 'GET') return this.searchItems(route, url);
+    if (path === '/items' && method === 'POST')
+      return this.registerItem(route, request.postDataJSON());
+    const itemPath = path.match(/^\/items\/([^/]+)$/);
+    if (itemPath && method === 'PUT')
+      return this.updateItem(
+        route,
+        itemPath[1],
+        request.headers()['if-match'],
+        request.postDataJSON(),
+      );
 
     if (path === '/requests' && method === 'POST') {
       const body = request.postDataJSON() as {
@@ -102,7 +216,7 @@ export class FakeApi {
         constructionNumber: body.constructionNumber.trim(),
         desiredDeliveryDate: body.desiredDeliveryDate,
         lines: body.lines.map((l) => {
-          const item = ITEMS.find((i) => i.itemId === l.itemId)!;
+          const item = this.catalog.find((i) => i.itemId === l.itemId)!;
           return { itemName: item.name, unitName: item.unit, quantity: l.quantity };
         }),
         status: 'pending',

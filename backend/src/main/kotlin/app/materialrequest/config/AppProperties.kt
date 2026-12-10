@@ -14,6 +14,7 @@ data class AppProperties(
     val adminEmployeeIds: List<String> = emptyList(),
     val queue: Queue = Queue(),
     val relay: Relay = Relay(),
+    val item: ItemSettings = ItemSettings(),
 ) {
     data class Auth(
         val issuer: String = "",
@@ -61,6 +62,57 @@ data class AppProperties(
         val password: String = "",
         val poolSize: Int = 2,
     )
+
+    /** U2（物品の管理と検索）の設定。秘密の値（検索のサービスの資格、cursor の署名の鍵）は、環境の値から読む（NFR6.2）。 */
+    data class ItemSettings(
+        /** 単位の一覧（BR10.4）。空のときは、起動を失敗させる。 */
+        val units: List<String> = emptyList(),
+        /** cursor の署名の鍵（SD3、SD8）。 */
+        val cursorSigningKey: String = "",
+        val optionsCacheTtl: Duration = Duration.ofSeconds(60),
+        val rateLimit: RateLimit = RateLimit(),
+        val search: Search = Search(),
+        val indexer: Indexer = Indexer(),
+    ) {
+        /** 利用者ごとの検索の頻度の制限（NFR5.8、SD7）。トークンバケット。 */
+        data class RateLimit(val permitsPerSecond: Double = 10.0, val burst: Int = 20)
+
+        data class Search(
+            /** false のときは、データベースの検索だけで動く（開発と、検索のサービスなしの試験）。 */
+            val openSearchEnabled: Boolean = false,
+            val baseUrl: String = "",
+            val username: String = "",
+            val password: String = "",
+            /** 内部の認証局の証明書（PEM）。空のときは、実行環境の既定の信頼の置き場を使う。 */
+            val caCertificatePem: String = "",
+            val verifyHostname: Boolean = true,
+            val indexAlias: String = "items",
+            val replicas: Int = 2,
+            val requestTimeout: Duration = Duration.ofSeconds(1),
+            val writeTimeout: Duration = Duration.ofSeconds(5),
+            val deepChainTimeout: Duration = Duration.ofSeconds(2),
+            val breaker: Breaker = Breaker(),
+        )
+
+        /** 遮断の仕組み（RL2）。5 秒の窓で、失敗が 5 割を超え、かつ 10 回以上で開き、30 秒後に 3 回で試す。 */
+        data class Breaker(
+            val windowSeconds: Int = 5,
+            val minimumCalls: Int = 10,
+            /** 「5 割を超え」のため、50% ちょうどでは開かない値にする。 */
+            val failureRatePercent: Float = 50.1f,
+            val openDuration: Duration = Duration.ofSeconds(30),
+            val halfOpenCalls: Int = 3,
+        )
+
+        data class Indexer(
+            val enabled: Boolean = true,
+            val intervalMs: Long = 1000,
+            val batchSize: Int = 100,
+            val maxAttempts: Int = 10,
+            val baseBackoff: Duration = Duration.ofSeconds(2),
+            val maxBackoff: Duration = Duration.ofMinutes(5),
+        )
+    }
 }
 
 /** 設定の誤りで起動を失敗させる（BR2.2、BR2.3、BR6.5）。 */

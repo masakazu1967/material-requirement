@@ -1,0 +1,45 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-item-catalog",
+  "upstream_ids": [
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.2.4",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.2.4"
+  ],
+  "coverage": [
+    { "id": "AC1.2.1", "status": "OK", "target": "BR10.9" },
+    { "id": "AC1.2.2", "status": "N/A", "target": "u4-material-request" },
+    { "id": "AC1.2.3", "status": "N/A", "target": "u4-material-request" },
+    { "id": "AC1.2.4", "status": "N/A", "target": "u4-material-request" },
+    { "id": "AC5.1.1", "status": "OK", "target": "BR10.6" },
+    { "id": "AC5.1.2", "status": "OK", "target": "BR10.7" },
+    { "id": "AC5.1.3", "status": "OK", "target": "BR10.2" },
+    { "id": "AC5.2.1", "status": "OK", "target": "BR10.11" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR10.12" },
+    { "id": "AC6.2.1", "status": "OK", "target": "BR10.15" },
+    { "id": "AC6.2.2", "status": "OK", "target": "BR10.16" },
+    { "id": "AC6.2.3", "status": "OK", "target": "BR10.17" },
+    { "id": "AC6.2.4", "status": "OK", "target": "BR10.18" }
+  ],
+  "reverse": [
+    { "id": "BR10.1", "status": "N/A", "target": "物品の登録・更新の権限と、人事の情報が読めないときの扱い（NFR5 を支える。受け入れ基準はない）" },
+    { "id": "BR10.3", "status": "N/A", "target": "種類の決まり（質問 Q1 の決定。FR2.1 を支える）" },
+    { "id": "BR10.4", "status": "N/A", "target": "単位の決まり（u1 の追加の質問 F2 と質問 Q3 の決定）" },
+    { "id": "BR10.5", "status": "N/A", "target": "同名の物品を登録するときの確認（質問 Q5 の決定）" },
+    { "id": "BR10.8", "status": "N/A", "target": "使用中と使用停止の決まり（質問 Q2 の決定。画面6の状態の列を支える）" },
+    { "id": "BR10.10", "status": "N/A", "target": "検索の絞り込み、並び、20件ごとの区切り（AC1.2.1 の検索を支える。契約 C1 の案）" },
+    { "id": "BR10.13", "status": "N/A", "target": "ItemPort の返す値（U4 が使う窓口。契約 C4。AC1.2.2〜AC1.2.4 は U4 の側）" },
+    { "id": "BR10.14", "status": "N/A", "target": "画面8から画面6へ移り、画面2へ戻る流れ（AC1.2.1 と AC5.1.1 をつなぐ。画面2への組み込みは U4）" },
+    { "id": "BR10.19", "status": "N/A", "target": "読み込み中、候補なし、失敗の表示と、検索の待ち時間（NFR2 を支える）" }
+  ]
+}

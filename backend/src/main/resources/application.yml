@@ -74,6 +74,26 @@ app:
     jdbc-url: ${RELAY_DB_URL:}
     username: ${RELAY_DB_USERNAME:}
     password: ${RELAY_DB_PASSWORD:}
+  # U2（物品の管理と検索）。秘密の値は、環境の値（Secrets Manager から注入）で渡す。コードと設定のファイルには書かない。
+  item:
+    # 単位の一覧（BR10.4）。空にすると起動に失敗する。
+    units: ${ITEM_UNITS:個,本,枚,m,kg,L,箱,セット}
+    # cursor の署名の鍵（16 文字以上）。
+    cursor-signing-key: ${ITEM_CURSOR_SIGNING_KEY:}
+    options-cache-ttl: 60s
+    rate-limit:
+      permits-per-second: 10
+      burst: 20
+    search:
+      open-search-enabled: ${ITEM_OPENSEARCH_ENABLED:false}
+      base-url: ${ITEM_OPENSEARCH_URL:}
+      username: ${ITEM_OPENSEARCH_USERNAME:}
+      password: ${ITEM_OPENSEARCH_PASSWORD:}
+      ca-certificate-pem: ${ITEM_OPENSEARCH_CA_PEM:}
+      index-alias: ${ITEM_OPENSEARCH_ALIAS:items}
+      replicas: ${ITEM_OPENSEARCH_REPLICAS:2}
+    indexer:
+      enabled: ${ITEM_INDEXER_ENABLED:true}
 
 logging:
   level:

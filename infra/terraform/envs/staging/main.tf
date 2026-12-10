@@ -64,6 +64,11 @@ variable "production_account_id" {
   description = "イメージの複製先（本番）のアカウント"
 }
 
+variable "opensearch_image" {
+  type        = string
+  description = "OpenSearch のイメージ（版を固定）"
+}
+
 module "stack" {
   source = "../../modules/stack"
 
@@ -84,6 +89,13 @@ module "stack" {
   max_tasks               = 2
   db_instance_class       = "db.t4g.small"
   db_allocated_storage_gb = 20
+
+  # 物品の検索のサービス: 1 ノード（複製 0）。構成は本番と同じ。
+  search_node_count     = 1
+  search_instance_type  = "r6g.large"
+  search_heap_size      = "4g"
+  search_data_volume_gb = 50
+  opensearch_image      = var.opensearch_image
 }
 
 output "github_environment_variables" {

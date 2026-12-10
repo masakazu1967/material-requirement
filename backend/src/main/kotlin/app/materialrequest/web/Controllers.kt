@@ -5,7 +5,6 @@ import app.materialrequest.domain.Actor
 import app.materialrequest.domain.ApiErrors
 import app.materialrequest.domain.RequestStatus
 import app.materialrequest.port.HrDirectoryPort
-import app.materialrequest.port.ItemPort
 import app.materialrequest.port.WorkflowPort
 import app.materialrequest.service.ApproveService
 import app.materialrequest.service.InternalReadService
@@ -145,7 +144,6 @@ class ApprovalController(
 class CatalogController(
     private val actors: ActorResolver,
     private val workflows: WorkflowPort,
-    private val items: ItemPort,
     private val hr: HrDirectoryPort,
 ) {
     @GetMapping("/workflows")
@@ -165,32 +163,6 @@ class CatalogController(
                 "approverNames" to approverIds.mapNotNull { names[it] },
             )
         }
-    }
-
-    /** U1 は固定の数件のため、1 ページに収まる。U2 が検索と件数の区切りを完成させる。 */
-    @GetMapping("/items")
-    fun items(
-        @AuthenticationPrincipal jwt: Jwt,
-        @RequestParam(required = false) q: String?,
-        @RequestParam(required = false) category: String?,
-        @RequestParam(defaultValue = "1") page: Int,
-    ): Map<String, Any> {
-        actors.resolve(jwt)
-        val found = items.searchItems(q, category, page.coerceAtLeast(1))
-        return mapOf(
-            "items" to
-                found.map {
-                    mapOf(
-                        "itemId" to it.itemId.toString(),
-                        "name" to it.name,
-                        "category" to it.category,
-                        "unit" to it.unit,
-                        "identifier" to it.itemId.toString().takeLast(8),
-                    )
-                },
-            "page" to page.coerceAtLeast(1),
-            "totalPages" to 1,
-        )
     }
 }
 

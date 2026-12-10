@@ -18,6 +18,8 @@ open class ApiException(
     val errors: List<FieldError> = emptyList(),
     val conflict: ConflictInfo? = null,
     val retryAfterSeconds: Int? = null,
+    /** problem+json に足す追加の項目（例: 重なった物品の一覧 duplicates）。契約の追加は、項目の追加だけ。 */
+    val extras: Map<String, Any> = emptyMap(),
 ) : RuntimeException("$type: $titleEn")
 
 object ApiErrors {

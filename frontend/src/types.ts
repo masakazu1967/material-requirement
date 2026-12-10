@@ -14,6 +14,45 @@ export interface Item {
   category: string;
   unit: string;
   identifier: string;
+  itemNo?: number;
+  status?: ItemStatus;
+  version?: number;
+}
+
+export type ItemStatus = 'active' | 'inactive';
+
+export interface ItemSearchPage extends Page<Item> {
+  nextCursor?: string;
+  prevCursor?: string;
+}
+
+export interface ItemQuery {
+  q?: string;
+  category?: string;
+  status?: ItemStatus | 'all';
+  page?: number;
+  cursor?: string;
+}
+
+export interface ItemOptions {
+  categories: string[];
+  units: string[];
+}
+
+export interface ItemInputBody {
+  name: string;
+  category: string;
+  unit: string;
+  status?: ItemStatus;
+  confirmDuplicate?: boolean;
+}
+
+export interface DuplicateItem {
+  itemId: string;
+  itemNo: number;
+  name: string;
+  category: string;
+  status: ItemStatus;
 }
 
 export interface Workflow {
@@ -83,4 +122,5 @@ export interface ProblemBody {
   messages?: { ja?: string; en?: string };
   errors?: { field: string; messages?: { ja?: string; en?: string } }[];
   conflict?: { currentStatus?: string; changedByName?: string };
+  duplicates?: DuplicateItem[];
 }

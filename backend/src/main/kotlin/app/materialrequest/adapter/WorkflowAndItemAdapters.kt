@@ -4,11 +4,8 @@ import app.materialrequest.config.AppProperties
 import app.materialrequest.config.ConfigValidator
 import app.materialrequest.config.InvalidConfigurationException
 import app.materialrequest.domain.ApiErrors
-import app.materialrequest.domain.ItemInfo
-import app.materialrequest.domain.ItemNameAndUnit
 import app.materialrequest.domain.WorkflowForSubmission
 import app.materialrequest.domain.WorkflowSummary
-import app.materialrequest.port.ItemPort
 import app.materialrequest.port.WorkflowPort
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
@@ -98,38 +95,3 @@ class DbWorkflowAdapter(private val jdbc: JdbcTemplate) : WorkflowPort {
     }
 }
 
-@Component
-class DbItemAdapter(private val jdbc: JdbcTemplate) : ItemPort {
-    override fun searchItems(
-        q: String?,
-        category: String?,
-        page: Int,
-    ): List<ItemInfo> =
-        jdbc.query(
-            """
-            SELECT item_id, name, category, unit FROM items
-            WHERE (?::text IS NULL OR name ILIKE '%' || ? || '%') AND (?::text IS NULL OR category = ?)
-            ORDER BY name, item_id LIMIT 20 OFFSET ?
-            """.trimIndent(),
-            { rs, _ ->
-                ItemInfo(rs.getObject("item_id", UUID::class.java), rs.getString("name"), rs.getString("category"), rs.getString("unit"))
-            },
-            q?.takeIf { it.isNotBlank() },
-            q,
-            category?.takeIf { it.isNotBlank() },
-            category,
-            (page - 1).coerceAtLeast(0) * 20,
-        )
-
-    @Suppress("SpreadOperator") // JdbcTemplate の可変長の引数。物品の識別子の数だけ
-    override fun getItemNames(itemIds: Collection<UUID>): Map<UUID, ItemNameAndUnit> {
-        if (itemIds.isEmpty()) return emptyMap()
-        val ids = itemIds.distinct()
-        val placeholders = ids.joinToString(",") { "?" }
-        return jdbc
-            .query("SELECT item_id, name, unit FROM items WHERE item_id IN ($placeholders)", { rs, _ ->
-                rs.getObject("item_id", UUID::class.java) to ItemNameAndUnit(rs.getString("name"), rs.getString("unit"))
-            }, *ids.toTypedArray())
-            .toMap()
-    }
-}

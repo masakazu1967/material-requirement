@@ -26,6 +26,8 @@ export function useErrorText() {
         conflict: 'errConflict',
         'stale-version': 'errStale',
         'request-in-progress': 'errInProgress',
+        'rate-limited': 'errRateLimited',
+        'item-not-found': 'errItemNotFound',
       };
       return t(byKind[error.kind] ?? 'errUnknown');
     }

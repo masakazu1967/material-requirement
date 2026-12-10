@@ -3,8 +3,23 @@
   "unit": "u1-skeleton",
   "version": 1,
   "writes": [
-    { "path": "backend/" },
-    { "path": "frontend/" },
+    { "path": "backend/.editorconfig" },
+    { "path": "backend/Dockerfile" },
+    { "path": "backend/build.gradle.kts" },
+    { "path": "backend/settings.gradle.kts" },
+    { "path": "backend/config/" },
+    { "path": "backend/src/" },
+    { "path": "frontend/.prettierignore" },
+    { "path": "frontend/.prettierrc" },
+    { "path": "frontend/e2e/" },
+    { "path": "frontend/eslint.config.js" },
+    { "path": "frontend/index.html" },
+    { "path": "frontend/package-lock.json" },
+    { "path": "frontend/package.json" },
+    { "path": "frontend/playwright.config.ts" },
+    { "path": "frontend/src/" },
+    { "path": "frontend/tsconfig.json" },
+    { "path": "frontend/vite.config.ts" },
     { "path": "infra/terraform/.gitignore" },
     { "path": "infra/terraform/modules/" },
     { "path": "infra/terraform/envs/staging/main.tf" },
@@ -20,6 +35,7 @@
     { "path": "gradlew" },
     { "path": "gradlew.bat" },
     { "path": ".dockerignore" },
-    { "path": ".tools/" }
+    { "path": ".tools/dgradle.sh" },
+    { "path": ".tools/dterraform.sh" }
   ]
 }

@@ -64,6 +64,11 @@ variable "staging_account_id" {
   description = "イメージの複製元（ステージング）のアカウント"
 }
 
+variable "opensearch_image" {
+  type        = string
+  description = "OpenSearch のイメージ（版を固定）"
+}
+
 module "stack" {
   source = "../../modules/stack"
 
@@ -84,6 +89,13 @@ module "stack" {
   max_tasks               = 4
   db_instance_class       = "db.t4g.medium"
   db_allocated_storage_gb = 50
+
+  # 物品の検索のサービス: 3 ノード（3 つの AZ）。複製は 2。
+  search_node_count     = 3
+  search_instance_type  = "r6g.large"
+  search_heap_size      = "8g"
+  search_data_volume_gb = 100
+  opensearch_image      = var.opensearch_image
 }
 
 output "github_environment_variables" {

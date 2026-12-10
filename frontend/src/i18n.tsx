@@ -69,6 +69,50 @@ export const messages = {
     errUnknown: '処理に失敗しました。もう一度お試しください。',
     changedBy: '変えた人',
     currentStatus: '現在の状況',
+    navItems: '物品',
+    itemsTitle: '物品の管理',
+    pickerTitle: '物品を探す',
+    searchLabel: '物品名（空白で区切ると、すべてを含むものを探します）',
+    categoryFilter: '種類',
+    categoryAll: 'すべての種類',
+    statusFilter: '状態',
+    statusActive: '使用中',
+    statusInactive: '使用停止',
+    statusAll: 'すべて',
+    searching: '検索中…',
+    searchNoResults: '一致する物品がありません。',
+    searchRegisterCta: '「{q}」を新しい物品として登録する',
+    searchHint:
+      '1 文字から探せます。ひらがなとカタカナ、全角と半角、大文字と小文字は区別しません。',
+    searchUnavailable: '検索が一時的に使えません。しばらくしてからもう一度お試しください。',
+    rateLimited: '検索の回数が多すぎます。少し待ってからお試しください。',
+    resultCount: '{n} 件目から',
+    pagePrev: '前のページ',
+    pageNext: '次のページ',
+    pageLabel: '{page} / {total} ページ',
+    itemNo: '物品番号',
+    itemName: '物品名（200 文字まで）',
+    itemCategory: '種類（50 文字まで）',
+    itemUnit: '単位',
+    itemRegister: '物品を登録する',
+    itemRegistering: '登録中…',
+    itemSave: '更新する',
+    itemEdit: '編集',
+    itemCancel: 'やめる',
+    itemNewTitle: '物品の登録',
+    itemEditTitle: '物品の更新',
+    itemStatusField: '状態',
+    itemDuplicateTitle: '同じ名前で同じ種類の物品があります。',
+    itemDuplicateConfirm: '重なっていても登録する',
+    itemRegistered: '登録しました。',
+    itemUpdated: '更新しました。',
+    itemChooseThis: 'この物品を選ぶ',
+    errItemName: '物品名は 1〜200 文字で入力してください。',
+    errItemCategory: '種類は 1〜50 文字で入力してください。',
+    errItemUnit: '単位を選んでください。',
+    errItemNotFound: '物品が見つかりません。',
+    errRateLimited: '操作が多すぎます。少し待ってからお試しください。',
+    errValidation: '入力に誤りがあります。',
   },
   en: {
     appTitle: 'Material Request',
@@ -136,6 +180,50 @@ export const messages = {
     errUnknown: 'Something went wrong. Please try again.',
     changedBy: 'Changed by',
     currentStatus: 'Current status',
+    navItems: 'Items',
+    itemsTitle: 'Manage items',
+    pickerTitle: 'Find an item',
+    searchLabel: 'Item name (separate words with spaces to match all of them)',
+    categoryFilter: 'Category',
+    categoryAll: 'All categories',
+    statusFilter: 'Status',
+    statusActive: 'Active',
+    statusInactive: 'Inactive',
+    statusAll: 'All',
+    searching: 'Searching…',
+    searchNoResults: 'No matching items.',
+    searchRegisterCta: 'Register "{q}" as a new item',
+    searchHint:
+      'Search works from one character. Hiragana and katakana, full-width and half-width, and upper and lower case are treated alike.',
+    searchUnavailable: 'Search is temporarily unavailable. Please try again in a moment.',
+    rateLimited: 'Too many searches. Please wait a moment.',
+    resultCount: 'From item {n}',
+    pagePrev: 'Previous page',
+    pageNext: 'Next page',
+    pageLabel: 'Page {page} of {total}',
+    itemNo: 'Item no.',
+    itemName: 'Item name (up to 200 characters)',
+    itemCategory: 'Category (up to 50 characters)',
+    itemUnit: 'Unit',
+    itemRegister: 'Register item',
+    itemRegistering: 'Registering…',
+    itemSave: 'Save changes',
+    itemEdit: 'Edit',
+    itemCancel: 'Cancel',
+    itemNewTitle: 'Register an item',
+    itemEditTitle: 'Update an item',
+    itemStatusField: 'Status',
+    itemDuplicateTitle: 'An item with the same name and category already exists.',
+    itemDuplicateConfirm: 'Register anyway',
+    itemRegistered: 'Registered.',
+    itemUpdated: 'Updated.',
+    itemChooseThis: 'Choose this item',
+    errItemName: 'Enter an item name of 1 to 200 characters.',
+    errItemCategory: 'Enter a category of 1 to 50 characters.',
+    errItemUnit: 'Select a unit.',
+    errItemNotFound: 'The item was not found.',
+    errRateLimited: 'Too many requests. Please wait a moment.',
+    errValidation: 'There are errors in the input.',
   },
 } as const;
 
@@ -155,7 +243,7 @@ export function initialLang(): Lang {
 
 interface I18nValue {
   lang: Lang;
-  t: (key: MessageKey) => string;
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
   toggle: () => void;
 }
 
@@ -166,7 +254,12 @@ export function I18nProvider({ children, initial }: { children: ReactNode; initi
   const value = useMemo<I18nValue>(
     () => ({
       lang,
-      t: (key) => translate(lang, key),
+      t: (key, params) => {
+        const text = translate(lang, key);
+        return params
+          ? text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+          : text;
+      },
       toggle: () =>
         setLang((current) => {
           const next: Lang = current === 'ja' ? 'en' : 'ja';

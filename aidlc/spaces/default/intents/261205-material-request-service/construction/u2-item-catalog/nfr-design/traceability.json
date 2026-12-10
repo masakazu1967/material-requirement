@@ -1,0 +1,236 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-item-catalog",
+  "upstream_ids": [
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.7",
+    "NFR2.5",
+    "NFR2.6",
+    "NFR2.14",
+    "NFR3.3",
+    "NFR2.15",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR2.12",
+    "NFR2.13",
+    "NFR5.1",
+    "NFR5.9",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR2.8",
+    "NFR2.9",
+    "NFR2.10",
+    "NFR2.11",
+    "NFR3.1",
+    "NFR3.12",
+    "NFR3.4",
+    "NFR3.2",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR3.8",
+    "NFR3.9"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "performance-design.md PD5"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "performance-design.md PD6"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "performance-design.md PD1、PD3、PD4"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "performance-design.md PD8"
+    },
+    {
+      "id": "NFR2.7",
+      "status": "OK",
+      "target": "performance-design.md PD5、security-design.md SD1"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "performance-design.md PD7、reliability-design.md RL3"
+    },
+    {
+      "id": "NFR2.6",
+      "status": "OK",
+      "target": "performance-design.md PD1、reliability-design.md RL2"
+    },
+    {
+      "id": "NFR2.14",
+      "status": "OK",
+      "target": "performance-design.md PD2、PD4"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "reliability-design.md RL2"
+    },
+    {
+      "id": "NFR2.15",
+      "status": "OK",
+      "target": "performance-design.md PD4（上限を上げず、search_after で取得する）"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "performance-design.md PD8"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "performance-design.md PD8"
+    },
+    {
+      "id": "NFR2.12",
+      "status": "OK",
+      "target": "observability-design.md OB1"
+    },
+    {
+      "id": "NFR2.13",
+      "status": "OK",
+      "target": "observability-design.md OB1"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "security-design.md SD1"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "security-design.md SD8（u1 の秘密の値の決定を引き継ぐ）"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "security-design.md SD1"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "security-design.md SD2"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "security-design.md SD3"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "security-design.md SD4"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "security-design.md SD5"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "security-design.md SD6"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "security-design.md SD7"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "security-design.md SD5"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "security-design.md SD8"
+    },
+    {
+      "id": "NFR2.8",
+      "status": "OK",
+      "target": "scalability-design.md SC1、SC3、SC6"
+    },
+    {
+      "id": "NFR2.9",
+      "status": "OK",
+      "target": "scalability-design.md SC1、SC2"
+    },
+    {
+      "id": "NFR2.10",
+      "status": "OK",
+      "target": "scalability-design.md SC5、reliability-design.md RL4"
+    },
+    {
+      "id": "NFR2.11",
+      "status": "OK",
+      "target": "scalability-design.md SC4、SC5"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "reliability-design.md RL1"
+    },
+    {
+      "id": "NFR3.12",
+      "status": "OK",
+      "target": "observability-design.md OB2、OB5"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "reliability-design.md RL3"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "reliability-design.md RL1、scalability-design.md SC1（管理ノードの確認を、インフラの設計の最初に行い、確定する）"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "reliability-design.md RL3"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "reliability-design.md RL3"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "reliability-design.md RL4、scalability-design.md SC5"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "reliability-design.md RL5"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "reliability-design.md RL6、security-design.md SD1"
+    }
+  ]
+}

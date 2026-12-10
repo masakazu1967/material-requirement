@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from './api';
 import { formatDate, LoadError, StatusBadge, useApi, useErrorText, useLoad } from './common';
 import { useI18n, type MessageKey } from './i18n';
-import type { Draft, DraftLine } from './types';
+import { ItemPicker } from './items/ItemPicker';
+import type { Draft, DraftLine, Item } from './types';
 import { isValidQuantity, MAX_LINES, validateDraft, type FieldErrors } from './validation';
 
 /** 画面 1: 自分の申請の一覧。 [BR5.4、BR5.5] */
@@ -183,6 +184,8 @@ export function NewRequestPage() {
   );
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [itemId, setItemId] = useState('');
+  const [picked, setPicked] = useState<Item[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [quantity, setQuantity] = useState('1');
   const [lineError, setLineError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -193,7 +196,12 @@ export function NewRequestPage() {
   if (catalog.loading) return <p>{t('loading')}</p>;
   if (catalog.error || !catalog.data)
     return <LoadError error={catalog.error} onRetry={catalog.reload} />;
-  const { items, workflows } = catalog.data;
+  const { workflows } = catalog.data;
+  // 検索で選んだ物品は、一覧に無くても、選べるようにする。
+  const items = [
+    ...catalog.data.items,
+    ...picked.filter((p) => !catalog.data!.items.some((i) => i.itemId === p.itemId)),
+  ];
   const workflowId =
     draft.workflowId ||
     (workflows.length === 1 && workflows[0].accepting ? workflows[0].workflowId : '');
@@ -291,6 +299,14 @@ export function NewRequestPage() {
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            data-testid="btn-open-picker"
+            aria-expanded={pickerOpen}
+            onClick={() => setPickerOpen((open) => !open)}
+          >
+            {t('pickerTitle')}
+          </button>
           <label>
             {t('fieldQuantity')}
             <input
@@ -357,6 +373,18 @@ export function NewRequestPage() {
           {busy ? t('submitting') : t('submit')}
         </button>
       </form>
+      {/* 物品の検索は、入れ子の form にならないよう、申請の form の外に置く。 */}
+      {pickerOpen ? (
+        <ItemPicker
+          onClose={() => setPickerOpen(false)}
+          onPick={(item) => {
+            setPicked((list) => [...list, item]);
+            setItemId(item.itemId);
+            setLineError(null);
+            setPickerOpen(false);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
